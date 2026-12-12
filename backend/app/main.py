@@ -55,6 +55,9 @@ def clamp(minute: int) -> int:
 
 RATE_LIMIT = int(os.environ.get("MATCHMIND_RATE_LIMIT", "30"))  # questions per visitor per minute
 MODEL_BUDGET = int(os.environ.get("MATCHMIND_MODEL_BUDGET", "400"))  # model-written answers per hour, all visitors
+MODEL_BUDGET_DAY = int(os.environ.get("MATCHMIND_MODEL_BUDGET_DAY", "2000"))  # and per 24 hours, all visitors
+# a header your host's edge sets to the visitor's address (e.g. true-client-ip on Render); unset: X-Forwarded-For
+CLIENT_IP_HEADER = os.environ.get("MATCHMIND_CLIENT_IP_HEADER", "").strip().lower()
 _recent: dict[str, deque] = {}
 _model_calls: deque = deque()
 _answers: OrderedDict = OrderedDict()
@@ -62,6 +65,8 @@ CACHE_SIZE = 512
 
 
 def visitor(request: Request) -> str:
+    if CLIENT_IP_HEADER and request.headers.get(CLIENT_IP_HEADER):
+        return request.headers[CLIENT_IP_HEADER].strip()
     # behind Azure's ingress the visitor is the last address it appended; earlier ones can be made up
     forwarded = request.headers.get("x-forwarded-for", "")
     return forwarded.split(",")[-1].strip() if forwarded else (request.client.host if request.client else "?")
@@ -81,13 +86,14 @@ def check_rate(request: Request) -> None:
 
 
 def budgeted(client, provider: str):
-    """The model client while this hour's budget lasts; past it, the rule-based agents answer for free."""
+    """The model client while this hour's and this day's budgets last; past them, the rule-based agents answer for free."""
     if client is None:
         return client, provider
     now = time.monotonic()
-    while _model_calls and now - _model_calls[0] > 3600:
+    while _model_calls and now - _model_calls[0] > 86400:
         _model_calls.popleft()
-    if len(_model_calls) >= MODEL_BUDGET:
+    last_hour = sum(now - t <= 3600 for t in _model_calls)
+    if last_hour >= MODEL_BUDGET or len(_model_calls) >= MODEL_BUDGET_DAY:
         return None, "offline"
     _model_calls.append(now)
     return client, provider

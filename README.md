@@ -40,7 +40,7 @@ Question ─▶ Orchestrator ─▶ Stats ─▶ Pundit ─▶ Skeptic ─▶ Na
 
 **Safeguards:** every number a viewer sees is recomputed from the event log. The Pundit isn't allowed to quote numbers. A grounding guard throws out any Narrator answer containing a number the Skeptic didn't produce. If a model call fails or takes longer than 25 seconds, the agents fall back to rules and say so in the trace.
 
-**Cost protection:** each visitor can ask up to 30 questions a minute, repeated questions are answered from a cache (the agents' steps are replayed), and model-written answers are capped at 400 an hour across all visitors. Past the cap the rule-based agents answer for free. All three limits can be changed with environment variables (`MATCHMIND_RATE_LIMIT`, `MATCHMIND_MODEL_BUDGET`, `MATCHMIND_MODEL_TIMEOUT`).
+**Cost protection:** each visitor can ask up to 30 questions a minute, repeated questions are answered from a cache (the agents' steps are replayed), and model-written answers are capped at 400 an hour and 2,000 a day across all visitors (the public demo uses 100 and 500). Past a cap the rule-based agents answer for free. The limits can be changed with environment variables (`MATCHMIND_RATE_LIMIT`, `MATCHMIND_MODEL_BUDGET`, `MATCHMIND_MODEL_BUDGET_DAY`, `MATCHMIND_MODEL_TIMEOUT`).
 
 ## The player rating
 
@@ -128,7 +128,7 @@ If both are set, Foundry is used unless `MATCHMIND_PROVIDER=nebius`. The Agent r
 
 ### Deploy
 
-One container serves the dashboard and the API at a single URL. [DEPLOY.md](DEPLOY.md) walks through deploying it to Azure Container Apps.
+One container serves the dashboard and the API at a single URL. [DEPLOY.md](DEPLOY.md) walks through deploying it to Render for free with the included [`render.yaml`](render.yaml), or to Azure Container Apps.
 
 ### Tests
 
