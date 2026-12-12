@@ -121,7 +121,8 @@ Tell the reader what holds up and what doesn't, starting with the viewer's quest
 Use ONLY the data lines given; never add numbers, players, causes or events. "fan" readers: 2-3 short, lively
 sentences, at most one number. "analyst" readers: precise, with the numbers. "simple" readers have never watched
 football: no jargon at all (no xG, press, final third, possession stats, formations), start with a one-line short
-answer, then explain in everyday words a child would follow, at most one number. 70 words maximum. No real clubs."""
+answer, then explain in everyday words a child would follow, at most one number. 70 words maximum. No real clubs.
+Write plain sentences: no Markdown, no bold, no headings, no bullet points."""
 
 
 def _json(text: str) -> dict:
@@ -178,7 +179,22 @@ async def narrate(client, job: Job, checked: list[Claim]) -> str:
     response = await agent.run(
         f"Reader: {job.mode}. Following {TEAMS[job.focus]['name']}. The match is at {label(job.minute)}; the spell "
         f"is {span(*job.window)}. Question: {job.question or 'none'}. Checked takes: {json.dumps(takes)}")
-    return response.text.strip()
+    return plain_text(response.text)
+
+
+def plain_text(text: str) -> str:
+    """The dashboard shows the answer as plain text, so drop any Markdown a model adds anyway:
+    bold and italics, headings, and list markers (each item becomes a sentence)."""
+    lines = []
+    for line in text.strip().splitlines():
+        if re.match(r"\s*#{1,6}\s", line):  # headings only label what follows
+            continue
+        line, marked = re.subn(r"^\s*([-*\u2022]\s+|\d+[.)]\s+)", "", line)
+        line = re.sub(r"(\*\*|__)(.+?)\1", r"\2", line.strip())
+        line = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\1", line)
+        if line:  # a list item ends where its line does
+            lines.append(line + "." if marked and line[-1] not in ".!?:;" else line)
+    return " ".join(lines)
 
 
 def ungrounded_numbers(text: str, job: Job, checked: list[Claim]) -> list[str]:

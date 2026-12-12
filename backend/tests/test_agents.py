@@ -7,7 +7,7 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 from app.agents import run_analysis
-from app.agents.llm import configured_provider, model_client, ungrounded_numbers
+from app.agents.llm import configured_provider, model_client, plain_text, ungrounded_numbers
 from app.agents.models import Claim, Job
 from app.agents.tools import verify_claim, window_stats
 from app.main import app
@@ -394,6 +394,13 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(used, ["nebius", "nebius", "offline"])
         self.assertEqual(main.budgeted(None, "offline"), (None, "offline"))
         main._model_calls.clear()
+
+    def test_model_markdown_becomes_plain_text(self):
+        written = ("### Short answer\n**Yes, the press works.** It costs them.\n\n"
+                   "- Ball recoveries: Northbridge 14, Riverside 8\n- Lost the ball: Riverside 10\n\nSo it *mostly* works.")
+        self.assertEqual(plain_text(written), "Yes, the press works. It costs them. Ball recoveries: Northbridge 14, "
+                                              "Riverside 8. Lost the ball: Riverside 10. So it mostly works.")
+        self.assertEqual(plain_text("Riverside kept the ball 2*3 times."), "Riverside kept the ball 2*3 times.")
 
     def test_daily_model_budget(self):
         from app import main
