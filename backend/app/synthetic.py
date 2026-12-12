@@ -148,7 +148,6 @@ DEFEND = {
 TAKERS = {"GK": 0, "DF": 1, "MF": 5, "FW": 2}  # corners and wide free kicks
 THROWERS = {"GK": 0, "DF": 6, "MF": 3, "FW": 1}
 HALF_TIME = 45 * 60
-FULL_TIME = 90 * 60
 # from 2023/24 Bundesliga and Euro 2024 matches (StatsBomb Open Data): about 4.4 injury stoppages and 9 substitutions
 # a match; after a stoppage the team on top loses about 11 points of its share of play for five minutes
 INJURY_CHANCE = 0.02  # per possession

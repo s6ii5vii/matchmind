@@ -13,7 +13,6 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -25,12 +24,8 @@ from .moments import key_moments
 from .players import compare, ranking
 from .synthetic import DEFAULT_MATCH, EVENTS, MATCHES, TEAMS, generate_events, match_meta, use_match
 
+# the dashboard reaches the API on the same origin: served from the container, or via `npm run dev`'s /api proxy
 app = FastAPI(title="MatchMind API", version="0.3.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
-)
 
 
 MATCH_PATTERN = "^(" + "|".join(MATCHES) + ")$"

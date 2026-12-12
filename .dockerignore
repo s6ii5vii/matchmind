@@ -8,4 +8,4 @@
 **/.env.*
 !backend/.env.example
 data
-frontend/tsconfig.tsbuildinfo
+**/*.tsbuildinfo
