@@ -1,10 +1,34 @@
-# Deploying MatchMind to Azure
+# Deploying MatchMind
 
-MatchMind ships as **one container**: the dashboard is built to static files and the Python API serves them, so the whole app lives at one URL. It runs on **Azure Container Apps**.
+MatchMind ships as **one container**: the dashboard is built to static files and the Python API serves them, so the whole app lives at one URL.
+
+- **[Render](#render-free)**: the public demo. Free, and redeploys itself from GitHub.
+- **[Azure Container Apps](#azure-container-apps)**: where it ran for the hackathon.
+
+## Render (free)
+
+[render.yaml](render.yaml) describes the whole service. Render builds the [Dockerfile](Dockerfile) itself, and redeploys whenever `main` changes and the [Test and build](.github/workflows/container.yml) checks pass.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/s6ii5vii/matchmind)
+
+1. **Make a Nebius key for the demo.** In Nebius Token Factory, create a new API key just for this, so you can revoke it without touching anything else. While you're there, check how much credit or spending is allowed on the account.
+2. **Create the service.** Sign in to [Render](https://dashboard.render.com) with GitHub and click the button above (or **New → Blueprint** and pick this repository). Render reads `render.yaml`, asks for `NEBIUS_API_KEY`, and stores it as a secret. Paste the key and click **Deploy Blueprint**.
+3. **Wait for the first build** (about 5 minutes). The service page shows the URL, something like `https://matchmind.onrender.com` (Render adds a suffix if the name is taken).
+4. **Check it.** Open `https://YOUR-URL/api/config`: `model_provider` should say `nebius`. Ask a question in the Agent room: its header shows the provider that answered.
+
+**Things to know about the free plan:**
+
+- The service sleeps after 15 minutes without visitors, and the next visit takes 30-60 seconds to wake it. Open the link yourself a minute before you share your screen in an interview. Render's paid Starter plan never sleeps.
+- The model is capped at 100 answers an hour and 500 a day across all visitors (set in `render.yaml`, changeable under the service's **Environment** tab). Past a cap the rule-based agents answer for free, so the link keeps working and your spending stays small.
+- The free plan's 512 MB and 0.1 CPU are plenty: the app uses about 60 MB.
+
+To rotate the key, generate a new one in Nebius, paste it into `NEBIUS_API_KEY` under **Environment**, save, and revoke the old one.
+
+## Azure Container Apps
 
 Allow about 20 minutes the first time. Commands are for PowerShell on Windows. Run them one at a time.
 
-## 1. Install the Azure CLI (once)
+### 1. Install the Azure CLI (once)
 
 ```powershell
 winget install -e --id Microsoft.AzureCLI
@@ -21,7 +45,7 @@ az provider register --namespace Microsoft.OperationalInsights
 
 `az login` opens the browser; sign in with the account that has your Azure subscription.
 
-## 2. Let GitHub build the container
+### 2. Let GitHub build the container
 
 Every merge to `main` runs the [Test and build](.github/workflows/container.yml) workflow. It runs the tests, builds the container and publishes it to GitHub's container registry as `ghcr.io/s6ii5vii/matchmind`. Azure runs that ready-made image, so nothing is built in Azure. (Free-trial Azure subscriptions aren't allowed to build images there: the `TasksOperationsNotAllowed` error.)
 
@@ -33,7 +57,7 @@ Every merge to `main` runs the [Test and build](.github/workflows/container.yml)
 
    The image holds only the app's code and no keys.
 
-## 3. Deploy
+### 3. Deploy
 
 ```powershell
 az containerapp up `
@@ -47,7 +71,7 @@ az containerapp up `
 
 This creates the app (and its environment, the first time) and prints its URL, something like `https://matchmind.<random>.swedencentral.azurecontainerapps.io`. Open it: the app works straight away with the rule-based agents.
 
-## 4. Add the AI model key
+### 4. Add the AI model key
 
 Keys are stored as Container Apps **secrets**, never in the code. Pick one provider.
 
@@ -71,7 +95,7 @@ az containerapp update -n matchmind -g matchmind-rg `
 
 If both are set, Foundry is used. Check which one is live at `https://YOUR-URL/api/config` (`model_provider`), or in the Agent room header.
 
-## 5. Updating after code changes
+### 5. Updating after code changes
 
 Merge to `main` and wait for **Test and build** to go green. Then point the app at the new image (each build is also tagged with its commit, so this always picks up the new one):
 
@@ -81,7 +105,7 @@ az containerapp update -n matchmind -g matchmind-rg --image ghcr.io/s6ii5vii/mat
 
 The full commit SHA is shown on the workflow run and on GitHub's commit page. Secrets and settings are kept.
 
-## 6. Before judges look at it
+### 6. Before judges look at it
 
 By default the app sleeps when nobody is using it, so the first visit after a quiet spell takes 10-20 seconds to wake. For the judging period, keep one copy running (a few dollars for the week):
 
@@ -98,7 +122,7 @@ az containerapp show -n matchmind -g matchmind-rg --query properties.configurati
 az containerapp logs show -n matchmind -g matchmind-rg --tail 50
 ```
 
-## 7. After the hackathon
+### 7. After the hackathon
 
 ```powershell
 az group delete --name matchmind-rg

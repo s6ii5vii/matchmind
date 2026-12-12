@@ -395,6 +395,28 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(main.budgeted(None, "offline"), (None, "offline"))
         main._model_calls.clear()
 
+    def test_daily_model_budget(self):
+        from app import main
+        main._model_calls.clear()
+        now = main.time.monotonic()
+        main._model_calls.extend([now - 7200, now - 5400])  # two answers earlier today, outside the hour
+        with mock.patch("app.main.MODEL_BUDGET", 5), mock.patch("app.main.MODEL_BUDGET_DAY", 3):
+            used = [main.budgeted(object(), "nebius")[1] for _ in range(2)]
+        self.assertEqual(used, ["nebius", "offline"])
+        main._model_calls.clear()
+
+    @mock.patch.dict(os.environ, {}, clear=True)
+    def test_client_ip_header_separates_visitors(self):
+        from app import main
+        main._recent.clear()
+        client = TestClient(app)
+        with mock.patch("app.main.RATE_LIMIT", 1), mock.patch("app.main.CLIENT_IP_HEADER", "true-client-ip"):
+            codes = [client.post("/api/analyze", json={"minute": 40},
+                                 headers={"true-client-ip": ip, "x-forwarded-for": "10.0.0.1"}).status_code
+                     for ip in ("1.1.1.1", "2.2.2.2", "1.1.1.1")]
+        self.assertEqual(codes, [200, 200, 429])
+        main._recent.clear()
+
 
 class WordingTests(unittest.TestCase):
     def test_possessives(self):

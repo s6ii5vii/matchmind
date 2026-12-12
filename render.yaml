@@ -1,0 +1,27 @@
+# Render Blueprint: the public MatchMind demo on Render's free plan. See DEPLOY.md.
+# Render builds the Dockerfile and redeploys whenever main changes and its checks pass.
+services:
+  - type: web
+    name: matchmind
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NEBIUS_API_KEY
+        sync: false  # Render asks for it when you create the service; it's stored as a secret
+      - key: NEBIUS_MODEL
+        value: openai/gpt-oss-120b
+      - key: MATCHMIND_PROVIDER
+        value: nebius
+      # a public link spends your key: cap model-written answers (past a cap the rule-based agents answer for free)
+      - key: MATCHMIND_MODEL_BUDGET
+        value: "100"
+      - key: MATCHMIND_MODEL_BUDGET_DAY
+        value: "500"
+      # tell visitors apart by the address Render's edge reports, so one busy visitor can't use up everyone's limit
+      - key: MATCHMIND_CLIENT_IP_HEADER
+        value: true-client-ip
