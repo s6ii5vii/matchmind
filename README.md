@@ -4,7 +4,7 @@
 
 Built for **Inside the Game: Microsoft Premier League Hackathon 2026**, targeting **Best Multi-Agent System**.
 
-**Try it live:** https://matchmind.politesky-f0495435.swedencentral.azurecontainerapps.io (runs on Azure Container Apps; the first visit after a quiet spell can take a few seconds to wake up)
+**Try it live:** https://matchmind-hpub.onrender.com (free hosting: if nobody has visited for a while, the first load takes up to a minute while it wakes up)
 
 ## What you can do
 
