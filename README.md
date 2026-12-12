@@ -166,16 +166,32 @@ Every endpoint takes `match` (`northbridge-riverside`, `ashford-kingsport` or `h
 ## Project layout
 
 ```
-backend/app/
-  synthetic.py     match simulator (three fictional matches, seeded, calibrated)
-  analysis.py      match stats
-  agents/          the five agents and their Agent Framework workflow
-  players.py       player rating
-  moments.py       key moments
-  main.py          FastAPI app
-  export.py        writes data/ (python -m app.export)
-frontend/app/      Next.js dashboard (served by the API in the container)
-Dockerfile         builds the dashboard, then runs everything in one container
-frontend/e2e/      browser test
-data/              the matches as CSV and JSON
+backend/
+  app/
+    main.py            FastAPI app: the API, cost limits, and serving the built dashboard
+    synthetic.py       match simulator: three fictional matches, seeded and calibrated
+    analysis.py        match stats at any minute (possession, xG, pressing, ...)
+    players.py         player ratings and the player duel
+    moments.py         key moments: goals and big chances as short stories
+    export.py          writes data/ (python -m app.export)
+    agents/
+      workflow.py      the five agents wired together as an Agent Framework workflow
+      models.py        what the agents pass along: the job, the takes, the trace
+      tools.py         the Stats agent's counting and the Skeptic's checks
+      llm.py           AI model agents (Foundry or Nebius) and the grounding guard
+      offline.py       rule-based agents used without a model, or past the budget
+  tests/               unit tests (python -m unittest)
+  requirements.txt     Python dependencies
+  .env.example         model keys template; copy to .env
+frontend/
+  app/page.tsx         the whole dashboard (React)
+  app/globals.css      its styles
+  app/layout.tsx       page shell and title
+  e2e/smoke.mjs        browser test that clicks through the app
+  next.config.ts       static build for the container, /api proxy for development
+data/                  the three matches as CSV and JSON, with a column guide
+.github/workflows/     CI: tests, browser test, container image
+Dockerfile             builds the dashboard, then runs everything in one container
+render.yaml            the public demo on Render
+DEPLOY.md              deploying to Render or Azure
 ```

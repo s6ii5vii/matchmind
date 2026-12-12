@@ -8,3 +8,5 @@
 *.pyc
 .DS_Store
 **/out
+frontend/next-env.d.ts
+*.tsbuildinfo

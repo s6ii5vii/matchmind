@@ -105,30 +105,18 @@ az containerapp update -n matchmind -g matchmind-rg --image ghcr.io/s6ii5vii/mat
 
 The full commit SHA is shown on the workflow run and on GitHub's commit page. Secrets and settings are kept.
 
-### 6. Before judges look at it
-
-By default the app sleeps when nobody is using it, so the first visit after a quiet spell takes 10-20 seconds to wake. For the judging period, keep one copy running (a few dollars for the week):
+### 6. Useful commands
 
 ```powershell
+# keep one copy awake, so the first visit doesn't wait 10-20 seconds (costs a few dollars a week)
 az containerapp update -n matchmind -g matchmind-rg --min-replicas 1
-```
-
-Useful checks:
-
-```powershell
 # the app's URL
 az containerapp show -n matchmind -g matchmind-rg --query properties.configuration.ingress.fqdn -o tsv
 # recent logs, e.g. if the agents say "Model call failed"
 az containerapp logs show -n matchmind -g matchmind-rg --tail 50
-```
-
-### 7. After the hackathon
-
-```powershell
+# delete everything in the group (the app, its environment and any Foundry resource)
 az group delete --name matchmind-rg
 ```
-
-This deletes everything in the group: the app, its environment and the Foundry resource. Only run it when you're done with all of them.
 
 ## Run the container yourself (optional)
 
