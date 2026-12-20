@@ -116,6 +116,10 @@ def _plain_number(metric: str, value: float) -> str:
 
 def explain_simply(claim: Claim) -> None:
     """Fill in the everyday-words version of a checked take."""
+    if (claim.metric, claim.relation) not in PLAIN or claim.team not in TEAMS:
+        # a model can return a take the Skeptic rejects as malformed (e.g. relation "equal"); keep its words
+        claim.plain, claim.plain_finding = claim.text, "This take couldn't be checked against the data."
+        return
     team, opp = TEAMS[claim.team]["name"], TEAMS[other(claim.team)]["name"]
     claim.plain = tidy(PLAIN[(claim.metric, claim.relation)].format(T=team))
     if claim.actual_value is None or claim.compare_value is None:
