@@ -201,7 +201,7 @@ def ungrounded_numbers(text: str, job: Job, checked: list[Claim]) -> list[str]:
     """Grounding guard: every number in the narration must come from the Skeptic's data or the clock."""
     minutes = {job.minute, *job.window}
     for c in checked:
-        minutes |= {c.start, c.end, c.start - (c.end - c.start + 1), c.start - 1}
+        minutes |= {c.start, c.end, c.start - (c.end - c.start + 1), c.start - 1, c.end - c.start + 1}
     allowed = {float(m) for m in minutes}
     for m in minutes:  # the clock as football writes it: 72', 45+2', 90+4'
         allowed |= {float(n) for n in re.findall(r"\d+", label(m))}

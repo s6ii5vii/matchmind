@@ -7,6 +7,7 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 from app.agents import run_analysis
+from app.agents import offline
 from app.agents.llm import configured_provider, model_client, plain_text, ungrounded_numbers
 from app.agents.models import Claim, Job
 from app.agents.tools import verify_claim, window_stats
@@ -30,6 +31,19 @@ def claim(**overrides) -> Claim:
 class SkepticTests(unittest.TestCase):
     def test_verifies_true_claim(self):
         self.assertEqual(verify_claim(claim(), NOW).verdict, "verified")
+
+    def test_malformed_model_take_is_rejected_without_crashing(self):
+        """Models sometimes say a stat was "equal": reject it, and the plain-language step must not crash."""
+        odd = verify_claim(claim(metric="final_third_entries", relation="equal"), NOW)
+        self.assertEqual(odd.verdict, "rejected")
+        offline.explain_simply(odd)
+        self.assertEqual(odd.plain, odd.text)
+
+    def test_window_length_in_findings_is_grounded(self):
+        """'in the 10 minutes before' is the Skeptic's own wording, so the guard must allow it."""
+        checked = verify_claim(claim(compare="previous"), NOW)
+        job = Job(minute=NOW, mode="fan", focus="home", window=(checked.start, checked.end))
+        self.assertEqual(ungrounded_numbers(checked.finding, job, [checked]), [])
 
     def test_rejects_future_window(self):
         result = verify_claim(claim(end=NOW + 5), NOW)

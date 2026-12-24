@@ -116,7 +116,8 @@ def verify_claim(claim: Claim, minute: int) -> Claim:
                          f"{_fmt(claim.metric, baseline)} {metric}, {span(claim.start, claim.end)}.")
     else:
         claim.finding = (f"{team_name} {metric}: {_fmt(claim.metric, actual)} in {span(claim.start, claim.end)}, "
-                         f"{_fmt(claim.metric, baseline)} in the {claim.end - claim.start + 1} minutes before.")
+                         f"{_fmt(claim.metric, baseline)} in the "
+                         + (f"{claim.end - claim.start + 1} minutes" if claim.end > claim.start else "minute") + " before.")
     if claim.metric == "xg":  # xG sums are always non-zero-ish; judge the sample by shot count
         sample = _metric(claim.team, "shots", claim.start, claim.end) + baseline_shots
     else:
